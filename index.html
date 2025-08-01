@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tasbih | Zikr va Namoz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      transition: background 0.5s, color 0.5s;
+    }
+
+    .bead {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #bae6fd, #0ea5e9);
+      box-shadow: inset -2px -2px 5px rgba(0,0,0,0.2), 2px 2px 6px rgba(0,0,0,0.2);
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .bead.active {
+      transform: scale(1.3);
+      box-shadow: 0 0 12px 3px #38bdf8;
+      background: radial-gradient(circle at 30% 30%, #7dd3fc, #0369a1);
+    }
+
+    .dark body {
+      background-color: #1e293b;
+      color: white;
+    }
+
+    .dark .bead {
+      background: radial-gradient(circle at 30% 30%, #475569, #1e40af);
+    }
+
+    .dark .bead.active {
+      background: radial-gradient(circle at 30% 30%, #93c5fd, #1e3a8a);
+      box-shadow: 0 0 12px 3px #60a5fa;
+    }
+
+    .dark .box, .dark .card {
+      background-color: #334155;
+      border-color: #475569;
+      color: white;
+    }
+
+    .box {
+      transition: background 0.4s, color 0.4s;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center pt-6 px-4 bg-white text-gray-800 transition duration-500">
+
+  <h1 class="text-2xl sm:text-3xl font-bold text-blue-800 dark:text-blue-300 mb-3 text-center">🕌 Tasbih (100 Talik)</h1>
+
+  <p id="zikrText" class="text-lg sm:text-xl font-semibold text-blue-600 dark:text-blue-300 mb-5 text-center">Subhanallah</p>
+
+  <div id="tasbihCircle" class="relative w-[250px] sm:w-[350px] h-[250px] sm:h-[350px] mb-6"></div>
+
+  <div class="absolute top-[40%] sm:top-[42%] left-1/2 transform -translate-x-1/2 -translate-y-1/2 
+      bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 shadow-md rounded-full w-20 sm:w-28 h-20 sm:h-28 flex flex-col justify-center items-center box">
+    <div id="counterDisplay" class="text-xl sm:text-2xl font-bold text-blue-700 dark:text-blue-200">0</div>
+    <div class="text-xs text-gray-500 dark:text-gray-300">Jami: <span id="totalDisplay">0</span></div>
+  </div>
+
+  <div class="flex gap-3 sm:gap-5 mb-6 z-10">
+    <button onclick="nextBead()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm sm:text-base">➕ Bosish</button>
+    <button onclick="resetBeads()" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-2 rounded text-sm sm:text-base">🔄 Reset</button>
+  </div>
+
+  <div class="w-full max-w-xs sm:max-w-md bg-gray-50 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-lg p-4 shadow-sm card mb-5">
+    <h2 class="text-base sm:text-lg font-semibold text-center text-blue-800 dark:text-blue-300 mb-3">🕰️ Namoz vaqtlari (Toshkent)</h2>
+    <ul class="space-y-1 sm:space-y-2 text-sm text-gray-700 dark:text-gray-200">
+      <li><strong>Bomdod:</strong> 04:15</li>
+      <li><strong>Quyosh:</strong> 05:45</li>
+      <li><strong>Peshin:</strong> 12:30</li>
+      <li><strong>Asr:</strong> 17:15</li>
+      <li><strong>Shom:</strong> 19:45</li>
+      <li><strong>Xufton:</strong> 21:00</li>
+    </ul>
+  </div>
+
+  <button onclick="toggleDarkMode()" class="mb-10 px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-white rounded">🌙 Dark Mode</button>
+
+  <!-- Audio files -->
+  <audio id="clickSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_32d78d47b3.mp3?filename=click-124467.mp3"></audio>
+  <audio id="zikrSound" src="https://cdn.pixabay.com/download/audio/2022/03/14/audio_c65a51fa4c.mp3?filename=short-azan-125181.mp3"></audio>
+
+  <script>
+    const zikrText = document.getElementById("zikrText");
+    const counterDisplay = document.getElementById("counterDisplay");
+    const totalDisplay = document.getElementById("totalDisplay");
+    const clickSound = document.getElementById("clickSound");
+    const zikrSound = document.getElementById("zikrSound");
+
+    const texts = ["Subhanallah", "Alhamdulillah", "Allohu Akbar"];
+    let zikrIndex = 0;
+    let beadIndex = 0;
+    let totalCount = 0;
+    const totalBeads = 100;
+
+    const circle = document.getElementById("tasbihCircle");
+    const size = window.innerWidth < 640 ? 250 : 350;
+    const center = size / 2;
+
+    for (let i = 0; i < totalBeads; i++) {
+      const angle = (360 / totalBeads) * i;
+      const bead = document.createElement("div");
+      bead.className = "bead absolute";
+      const radius = size / 2 - 30;
+      const rad = angle * (Math.PI / 180);
+      const x = radius * Math.cos(rad);
+      const y = radius * Math.sin(rad);
+      bead.style.left = `${center + x - 8}px`;
+      bead.style.top = `${center + y - 8}px`;
+      circle.appendChild(bead);
+    }
+
+    const beads = document.querySelectorAll(".bead");
+
+    function nextBead() {
+      if (beadIndex < totalBeads) {
+        beads[beadIndex].classList.add("active");
+        clickSound.play();
+        beadIndex++;
+        totalCount++;
+        counterDisplay.textContent = beadIndex;
+        totalDisplay.textContent = totalCount;
+      } else {
+        zikrIndex = (zikrIndex + 1) % texts.length;
+        zikrText.textContent = texts[zikrIndex];
+        zikrSound.play();
+        resetBeads(false); // Don't reset total count
+      }
+    }
+
+    function resetBeads(clearTotal = false) {
+      beads.forEach(bead => bead.classList.remove("active"));
+      beadIndex = 0;
+      counterDisplay.textContent = 0;
+      if (clearTotal) {
+        totalCount = 0;
+        totalDisplay.textContent = 0;
+      }
+    }
+
+    function toggleDarkMode() {
+      document.documentElement.classList.toggle("dark");
+    }
+  </script>
+</body>
+</html>
